@@ -33,7 +33,11 @@ along with this software (see the LICENSE.md file). If not, see
                     }
                 }
             </script>
-            <service-call name="update#moqui.screen.ScreenScheduled" in-map="context" out-map="context"/>
+            <!-- update only the fields in the form, not others that may be in the request parameters -->
+            <set field="updateMap" from="['renderMode', 'noResultsAbort', 'cronExpression', 'fromDate', 'thruDate', 'emailTemplateId', 'emailSubject']
+                    .findAll({ context.containsKey(it) }).collectEntries({ [(it):context.get(it)] })"/>
+            <set field="updateMap.screenScheduledId" from="screenScheduledId"/>
+            <service-call name="update#moqui.screen.ScreenScheduled" in-map="updateMap"/>
         </actions>
         <default-response url=".."/>
     </transition>
