@@ -16,6 +16,28 @@ along with this software (see the LICENSE.md file). If not, see
         xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/xml-screen-3.xsd"
         default-menu-title="Messages" default-menu-index="2">
 
+    <!-- for messages in threads the current user is a party to -->
+    <always-actions><script><![CDATA[
+        import org.moqui.entity.EntityCondition
+        ownMessagesOnly = true
+        def ecf = ec.entity.conditionFactory
+        for (String messageId in [communicationEventId, parentCommEventId, rootCommEventId,
+                treeNodeId && treeNodeId != '#' ? treeNodeId.tokenize('/')?.last() : null]) {
+            if (!messageId) continue
+            def message = ec.entity.find("mantle.party.communication.CommunicationEvent").condition("communicationEventId", messageId).one()
+            if (message == null) continue
+            String threadId = message.rootCommEventId ?: messageId
+            Set threadIds = new HashSet(ec.entity.find("mantle.party.communication.CommunicationEvent").condition("rootCommEventId", threadId)
+                    .selectField("communicationEventId").list()*.communicationEventId)
+            threadIds.addAll([messageId, threadId])
+            if (partyId && ec.entity.find("mantle.party.communication.CommunicationEvent").condition("communicationEventId", "in", threadIds)
+                    .condition(ecf.makeCondition([fromPartyId:partyId, toPartyId:partyId], EntityCondition.EQUALS, EntityCondition.OR)).count() > 0) continue
+            if (partyId && ec.entity.find("mantle.party.communication.CommunicationEventParty")
+                    .condition("communicationEventId", "in", threadIds).condition("partyId", partyId).count() > 0) continue
+            throw new org.moqui.context.ArtifactAuthorizationException("You are not a party to message ${messageId}")
+        }
+    ]]></script></always-actions>
+
     <subscreens default-item="FindMessage"/>
 
     <widgets>

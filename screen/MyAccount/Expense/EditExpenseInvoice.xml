@@ -16,22 +16,26 @@ along with this software (see the LICENSE.md file). If not, see
         xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/xml-screen-3.xsd"
         default-menu-title="Expense Invoice" default-menu-index="1">
 
-    <!-- TODO: make sure user partyId is invoice.fromPartyId... do with artifact authz? -->
-
     <parameter name="invoiceId" required="true"/>
 
-    <transition name="updateInvoice"><service-call name="update#mantle.account.invoice.Invoice" in-map="context"/>
+    <transition name="updateInvoice">
+        <condition><expression>!statusId || statusId in ['InvoiceIncoming', 'InvoiceReceived', 'InvoiceCancelled']</expression></condition>
+        <service-call name="update#mantle.account.invoice.Invoice" multi="false"
+            in-map="[invoiceId:invoiceId] + [statusId:statusId, description:description].findAll({ context.containsKey(it.key) })"/>
         <default-response url="."/></transition>
-    <transition name="createProjectInvoiceItems"><service-call name="mantle.account.InvoiceServices.create#ProjectInvoiceItems" in-map="context"/>
+    <transition name="createProjectInvoiceItems"><service-call name="mantle.account.InvoiceServices.create#ProjectInvoiceItems" multi="false"
+                in-map="[invoiceId:invoiceId, workEffortId:workEffortId, thruDate:thruDate, workerPartyId:partyId, ratePurposeEnumId:'RaprVendor']"/>
         <default-response url="."/></transition>
 
-    <pre-actions>
-        <set field="partyId" from="ec.user.userAccount.partyId"/>
+    <always-actions>
+        <set field="partyId" from="ec.user.userAccount?.partyId"/>
         <entity-find-one entity-name="mantle.account.invoice.Invoice" value-field="invoice"/>
-        <if condition="invoice.fromPartyId != partyId">
-            <script>throw new IllegalArgumentException("You may not view or edit Invoice #${invoiceId}")</script>
+        <if condition="!partyId || invoice?.fromPartyId != partyId">
+            <script>throw new org.moqui.context.ArtifactAuthorizationException("You may not view or edit Invoice #${invoiceId}")</script>
         </if>
-    </pre-actions>
+        <if condition="!sri.screenUrlInstance.readOnly &amp;&amp; invoice.statusId != 'InvoiceIncoming'">
+            <return error="true" message="Invoice #${invoiceId} may no longer be changed"/></if>
+    </always-actions>
     <actions>
         <service-call name="mantle.account.InvoiceServices.get#InvoiceTotal" in-map="[invoiceId:invoiceId]" out-map="context"/>
 

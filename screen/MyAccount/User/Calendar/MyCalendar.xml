@@ -17,16 +17,19 @@ along with this software (see the LICENSE.md file). If not, see
 
     <transition name="eventDetail"><default-response url="../EventDetail"/></transition>
     <transition name="taskDetail"><default-response url="../../Task/TaskDetail"/></transition>
-    <transition name="createEvent"><service-call name="mantle.work.EventServices.create#Event"/><default-response url="../EventDetail"/></transition>
+    <transition name="createEvent"><service-call name="mantle.work.EventServices.create#Event" multi="false"
+            in-map="context + [ownerPartyId:partyId, assignToPartyId:null, requestId:null]"/><default-response url="../EventDetail"/></transition>
 
     <transition name="getCalendarEvents">
         <service-call name="mantle.work.EventServices.get#FullCalendarData" web-send-json-response="eventList"
-                in-map="context + [urlGString:(sri.buildUrl('eventDetail').url + '?workEffortId=${workEffort.workEffortId}')]"/>
+                in-map="[partyId:partyId, start:start, end:end,
+                    urlGString:(sri.buildUrl('eventDetail').url + '?workEffortId=${workEffort.workEffortId}')]"/>
         <default-response type="none"/>
     </transition>
     <transition name="getCalendarTasks">
         <service-call name="mantle.work.TaskServices.get#FullCalendarData" web-send-json-response="eventList"
-                in-map="context + [urlGString:(sri.buildUrl('taskDetail').url + '?workEffortId=${workEffort.workEffortId}')]"/>
+                in-map="[partyId:partyId, start:start, end:end,
+                    urlGString:(sri.buildUrl('taskDetail').url + '?workEffortId=${workEffort.workEffortId}')]"/>
         <default-response type="none"/>
     </transition>
 

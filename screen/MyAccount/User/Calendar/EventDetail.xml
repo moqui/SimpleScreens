@@ -17,19 +17,32 @@ along with this software (see the LICENSE.md file). If not, see
 
     <parameter name="workEffortId" required="true"/>
 
-    <transition name="updateEvent"><service-call name="update#mantle.work.effort.WorkEffort"/><default-response url="."/></transition>
-    <transition name="cloneWorkEffort"><service-call name="mantle.work.WorkEffortServices.clone#WorkEffort"/><default-response url="."/></transition>
+    <always-actions>
+        <!-- the owner and parties assigned may change an event, others may view it if visible to all users -->
+        <entity-find-one entity-name="mantle.work.effort.WorkEffort" value-field="checkWorkEffort"><field-map field-name="workEffortId"/></entity-find-one>
+        <entity-find entity-name="mantle.work.effort.WorkEffortParty" list="checkWepList">
+            <date-filter/><econdition field-name="workEffortId"/><econdition field-name="partyId" from="ec.user.userAccount?.partyId"/></entity-find>
+        <if condition="!checkWepList &amp;&amp; (!partyId || checkWorkEffort?.ownerPartyId != partyId) &amp;&amp;
+                (checkWorkEffort?.visibilityEnumId != 'WevAllUsers' || !sri.screenUrlInstance.readOnly)">
+            <script>throw new org.moqui.context.ArtifactAuthorizationException("You are not a party to event ${workEffortId}")</script></if>
+    </always-actions>
 
-    <transition name="createNote"><service-call name="create#mantle.work.effort.WorkEffortNote"/><default-response url="."/></transition>
-    <transition name="updateNote"><service-call name="update#mantle.work.effort.WorkEffortNote"/><default-response url="."/></transition>
+    <transition name="updateEvent"><service-call name="update#mantle.work.effort.WorkEffort" multi="false"/><default-response url="."/></transition>
+    <transition name="cloneWorkEffort"><service-call name="mantle.work.WorkEffortServices.clone#WorkEffort" multi="false"
+            in-map="[baseWorkEffortId:workEffortId, ownerPartyId:partyId, clearDates:clearDates, copyAssetAssign:copyAssetAssign]"/><default-response url="."/></transition>
 
-    <transition name="addAssetAssign"><service-call name="create#mantle.work.effort.WorkEffortAssetAssign"/><default-response url="."/></transition>
-    <transition name="updateAssetAssign"><service-call name="update#mantle.work.effort.WorkEffortAssetAssign"/><default-response url="."/></transition>
+    <transition name="createNote"><service-call name="create#mantle.work.effort.WorkEffortNote" multi="false"/><default-response url="."/></transition>
+    <transition name="updateNote"><service-call name="update#mantle.work.effort.WorkEffortNote" multi="false"/><default-response url="."/></transition>
+
+    <transition name="addAssetAssign"><service-call name="create#mantle.work.effort.WorkEffortAssetAssign" multi="false"/><default-response url="."/></transition>
+    <transition name="updateAssetAssign"><service-call name="update#mantle.work.effort.WorkEffortAssetAssign" multi="false"/><default-response url="."/></transition>
     <!-- <transition name="equipmentDetail"><default-response url="."/></transition> -->
 
     <transition-include name="searchPartyList" location="component://SimpleScreens/template/party/PartyForms.xml"/>
-    <transition name="addAssignment"><service-call name="create#mantle.work.effort.WorkEffortParty"/><default-response url="."/></transition>
-    <transition name="updateAssignment"><service-call name="update#mantle.work.effort.WorkEffortParty"/><default-response url="."/></transition>
+    <transition name="addAssignment"><service-call name="create#mantle.work.effort.WorkEffortParty" multi="false"
+            in-map="context + [partyId:ec.web.requestParameters.partyId]"/><default-response url="."/></transition>
+    <transition name="updateAssignment"><service-call name="update#mantle.work.effort.WorkEffortParty" multi="false"
+            in-map="context + [partyId:ec.web.requestParameters.partyId]"/><default-response url="."/></transition>
     <!-- <transition name="editParty"><default-response url="."/></transition> -->
 
     <actions>

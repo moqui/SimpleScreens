@@ -20,26 +20,32 @@ along with this software (see the LICENSE.md file). If not, see
     <parameter name="invoiceId_0"/>
 
     <transition name="createInvoiceItem">
-        <service-call name="create#mantle.account.invoice.InvoiceItem" in-map="context"/>
+        <service-call name="create#mantle.account.invoice.InvoiceItem" multi="false"
+                in-map="[invoiceId:invoiceId, itemTypeEnumId:itemTypeEnumId, description:description, itemDate:itemDate, quantity:quantity, amount:amount]"/>
         <default-response url="."/>
     </transition>
     <transition name="updateInvoiceItem">
-        <service-call name="update#mantle.account.invoice.InvoiceItem" in-map="context"/>
+        <service-call name="update#mantle.account.invoice.InvoiceItem"
+                in-map="ec.web.requestParameters.findAll({ it.key ==~ /((invoiceItemSeqId|itemDate|description|quantity|amount)(_\d+)?|_(useRowSubmit|rowSubmit)(_\d+)?)/ }) +
+                    [invoiceId:invoiceId]"/>
         <default-response url="."/>
     </transition>
     <transition name="deleteInvoiceItem">
-        <service-call name="delete#mantle.account.invoice.InvoiceItem" in-map="context"/>
+        <service-call name="delete#mantle.account.invoice.InvoiceItem" multi="false"
+                in-map="[invoiceId:invoiceId, invoiceItemSeqId:invoiceItemSeqId]"/>
         <default-response url="."/>
     </transition>
 
-    <pre-actions>
-        <set field="partyId" from="ec.user.userAccount.partyId"/>
+    <always-actions>
+        <set field="partyId" from="ec.user.userAccount?.partyId"/>
         <set field="invoiceId" from="invoiceId ?: invoiceId_0"/>
         <entity-find-one entity-name="mantle.account.invoice.Invoice" value-field="invoice"/>
-        <if condition="invoice.fromPartyId != partyId">
-            <script>throw new IllegalArgumentException("You may not view or edit Invoice #${invoiceId}")</script>
+        <if condition="!partyId || invoice?.fromPartyId != partyId">
+            <script>throw new org.moqui.context.ArtifactAuthorizationException("You may not view or edit Invoice #${invoiceId}")</script>
         </if>
-    </pre-actions>
+        <if condition="!sri.screenUrlInstance.readOnly &amp;&amp; invoice.statusId != 'InvoiceIncoming'">
+            <return error="true" message="Invoice #${invoiceId} may no longer be changed"/></if>
+    </always-actions>
     <actions>
         <service-call name="mantle.account.InvoiceServices.get#InvoiceTotal" in-map="[invoiceId:invoiceId]" out-map="context"/>
         <entity-find entity-name="mantle.account.invoice.InvoiceItem" list="invoiceItemList">

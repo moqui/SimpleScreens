@@ -16,19 +16,33 @@ along with this software (see the LICENSE.md file). If not, see
         xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/xml-screen-3.xsd"
         default-menu-title="Time" default-menu-index="5">
 
+    <always-actions>
+        <if condition="timeEntryId">
+            <entity-find-one entity-name="mantle.work.time.TimeEntry" value-field="checkTimeEntry"><field-map field-name="timeEntryId"/></entity-find-one>
+            <if condition="checkTimeEntry != null &amp;&amp; checkTimeEntry.partyId != partyId"><script>throw new org.moqui.context.ArtifactAuthorizationException(
+                "You may only view or update your own time entries, Time Entry ${timeEntryId} is for a different party")</script></if>
+        </if>
+    </always-actions>
+
     <transition name="taskDetail"><default-response url="../Task/TaskDetail"/></transition>
 
-    <!-- TODO: add new service for this screen that is more limited, ie can't specify rates/etc -->
+    <!-- update only the fields in the form, rates are not set here -->
     <transition name="recordTimeEntry">
         <actions>
-            <entity-find-one entity-name="mantle.work.time.TimeEntry" value-field="timeEntry"/>
-            <if condition="timeEntry != null &amp;&amp; timeEntry.partyId != ec.user.userAccount?.partyId">
-                <return error="true" message="You may only update your own time entries, Time Entry ${timeEntryId} owned by different party"/></if>
-            <service-call name="mantle.work.TimeServices.store#TimeEntry" in-map="context"/>
+            <set field="entryMap" from="['timeEntryId', 'fromDate', 'thruDate', 'hours', 'breakHours', 'pieceCount', 'clientPartyId',
+                    'workEffortId', 'workTypeEnumId', 'emplPositionClassId', 'rateTypeEnumId', 'facilityId', 'comments']
+                    .findAll({ context.containsKey(it) }).collectEntries({ [(it):context.get(it)] })"/>
+            <service-call name="mantle.work.TimeServices.store#TimeEntry" in-map="entryMap + [partyId:partyId]"/>
         </actions>
         <default-response url="."/>
     </transition>
-    <transition name="clockInTimeEntry"><service-call name="mantle.work.TimeServices.create#TimeEntryClockIn"/>
+    <transition name="clockInTimeEntry">
+        <actions>
+            <set field="entryMap" from="['fromDate', 'clientPartyId',
+                    'workEffortId', 'workTypeEnumId', 'emplPositionClassId', 'rateTypeEnumId', 'facilityId', 'comments']
+                    .findAll({ context.containsKey(it) }).collectEntries({ [(it):context.get(it)] })"/>
+            <service-call name="mantle.work.TimeServices.create#TimeEntryClockIn" in-map="entryMap + [partyId:partyId]"/>
+        </actions>
         <default-response url="."/></transition>
 
     <transition-include name="getFacilityList" location="component://SimpleScreens/template/facility/FacilityTransitions.xml"/>

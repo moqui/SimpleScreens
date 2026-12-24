@@ -20,22 +20,43 @@ along with this software (see the LICENSE.md file). If not, see
     <always-actions>
         <entity-find entity-name="mantle.request.RequestParty" list="checkRpList">
             <date-filter/><econdition field-name="requestId"/><econdition field-name="partyId" from="ec.user.userAccount.partyId"/></entity-find>
-        <if condition="!checkRpList"><return error="true" message="You are not a party to request ${requestId}"/></if>
+        <script><![CDATA[
+            import org.moqui.context.ArtifactAuthorizationException
+            if (!checkRpList) throw new ArtifactAuthorizationException("You are not a party to request ${requestId}")
+
+            // comments and content must be of this request, and a comment to change by the current user
+            for (String commentId in [communicationEventId, parentCommEventId]) {
+                if (!commentId) continue
+                def comment = ec.entity.find("mantle.party.communication.CommunicationEvent").condition("communicationEventId", commentId).one()
+                if (ec.entity.find("mantle.request.RequestCommEvent").condition("requestId", requestId)
+                        .condition("communicationEventId", "in", [commentId, comment?.rootCommEventId ?: commentId]).count() == 0)
+                    throw new ArtifactAuthorizationException("Comment ${commentId} not found in request ${requestId}")
+                if (commentId == communicationEventId && comment?.fromPartyId != ec.user.userAccount.partyId &&
+                        !ec.user.isInGroup('ADMIN') && !ec.user.isInGroup('HIVE_MIND_ADMIN'))
+                    throw new ArtifactAuthorizationException("Comment ${commentId} is by another user")
+            }
+            if (requestContentId && ec.entity.find("mantle.request.RequestContent")
+                    .condition([requestContentId:requestContentId, requestId:requestId]).count() == 0)
+                throw new ArtifactAuthorizationException("Content ${requestContentId} not found in request ${requestId}")
+        ]]></script>
     </always-actions>
 
-    <transition name="updateRequest"><service-call name="mantle.request.RequestServices.update#Request"/><default-response url="."/></transition>
-    <transition name="updateStatus"><service-call name="mantle.request.RequestServices.update#Request"/><default-response url="."/></transition>
+    <!-- request parties are not changed here -->
+    <transition name="updateRequest"><service-call name="mantle.request.RequestServices.update#Request" multi="false"
+            in-map="context + [assignToPartyId:null, customerPartyId:null, clientPartyId:null]"/><default-response url="."/></transition>
+    <transition name="updateStatus"><service-call name="mantle.request.RequestServices.update#Request" multi="false"
+            in-map="[requestId:requestId, statusId:statusId]"/><default-response url="."/></transition>
 
     <transition-include name="searchPartyList" location="component://SimpleScreens/template/party/PartyForms.xml"/>
 
-    <transition name="addComment"><service-call name="mantle.request.RequestServices.add#RequestComment"/>
+    <transition name="addComment"><service-call name="mantle.request.RequestServices.add#RequestComment" multi="false"/>
         <default-response url="."/></transition>
-    <transition name="deleteComment"><service-call name="mantle.request.RequestServices.delete#RequestComment"/>
+    <transition name="deleteComment"><service-call name="mantle.request.RequestServices.delete#RequestComment" multi="false"/>
         <default-response url="."/></transition>
 
-    <transition name="createContent"><service-call name="mantle.request.RequestServices.create#RequestContent"/>
+    <transition name="createContent"><service-call name="mantle.request.RequestServices.create#RequestContent" multi="false"/>
         <default-response url="."/></transition>
-    <transition name="updateContent"><service-call name="mantle.request.RequestServices.update#RequestContent"/>
+    <transition name="updateContent"><service-call name="mantle.request.RequestServices.update#RequestContent" multi="false"/>
         <default-response url="."/></transition>
     <transition name="downloadContent" read-only="true">
         <parameter name="requestContentId"/>

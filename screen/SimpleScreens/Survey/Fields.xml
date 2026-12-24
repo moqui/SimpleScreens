@@ -18,12 +18,14 @@ along with this software (see the LICENSE.md file). If not, see
     <parameter name="formId" required="true"/>
 
     <transition name="addDbFormField">
-        <service-call name="create#moqui.screen.form.DbFormField"
-                in-map="context + [condition:null, fieldName:org.moqui.util.StringUtilities.prettyToCamelCase(title, false)]"/>
+        <service-call name="create#moqui.screen.form.DbFormField" multi="false"
+                in-map="[formId:formId, title:title, fieldTypeEnumId:fieldTypeEnumId, layoutSequenceNum:layoutSequenceNum,
+                    fieldName:org.moqui.util.StringUtilities.prettyToCamelCase(title, false)]"/>
         <default-response url="."/>
     </transition>
     <transition name="updateDbFormField">
-        <service-call name="org.moqui.impl.ScreenServices.update#DbFormField" in-map="context + [condition:null]"/>
+        <service-call name="org.moqui.impl.ScreenServices.update#DbFormField" multi="false"
+                in-map="[formId:formId, fieldName:fieldName, title:title, fieldTypeEnumId:fieldTypeEnumId, layoutSequenceNum:layoutSequenceNum]"/>
         <default-response url="."/>
     </transition>
     <transition name="deleteDbFormField"><service-call name="org.moqui.impl.ScreenServices.delete#DbFormField"/>

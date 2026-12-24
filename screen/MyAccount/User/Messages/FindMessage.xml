@@ -20,7 +20,8 @@ along with this software (see the LICENSE.md file). If not, see
 
     <transition name="editMessage"><default-response url="../EditMessage"/></transition>
     <transition name="messageThread"><default-response url="../MessageThread"/></transition>
-    <transition name="createMessage"><service-call name="mantle.party.CommunicationServices.create#Message"/>
+    <transition name="createMessage"><service-call name="mantle.party.CommunicationServices.create#Message" multi="false"
+            in-map="[fromPartyId:ec.user.userAccount?.partyId, toPartyId:toPartyId, purposeEnumId:purposeEnumId, subject:subject, body:body]"/>
         <default-response url="."/></transition>
 
     <transition-include name="searchPartyList" location="component://SimpleScreens/template/party/PartyForms.xml"/>
@@ -31,8 +32,8 @@ along with this software (see the LICENSE.md file). If not, see
         <entity-find entity-name="mantle.party.communication.CommunicationEventAndPurpose" list="commEventList">
             <search-form-inputs default-order-by="-entryDate"/>
             <econditions combine="or">
-                <econdition field-name="fromPartyId" from="partyId" ignore-if-empty="true"/>
-                <econdition field-name="toPartyId" from="partyId" ignore-if-empty="true"/>
+                <econdition field-name="fromPartyId" from="partyId ?: '_NA_'"/>
+                <econdition field-name="toPartyId" from="partyId ?: '_NA_'"/>
             </econditions>
             <econdition field-name="communicationEventTypeId" operator="in" value="Email,Message,Comment"/>
             <select-field field-name="communicationEventId"/><select-field field-name="entryDate"/>

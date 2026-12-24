@@ -19,20 +19,27 @@ along with this software (see the LICENSE.md file). If not, see
     <parameter name="communicationEventId" required="true"/>
     <parameter name="partyId"/>
 
-    <transition name="updateMessage"><service-call name="update#mantle.party.communication.CommunicationEvent"/>
+    <transition name="updateMessage">
+        <condition><expression>!ownMessagesOnly || ec.entity.find('mantle.party.communication.CommunicationEvent')
+                .condition('communicationEventId', communicationEventId).one()?.fromPartyId == partyId</expression></condition>
+        <service-call name="update#mantle.party.communication.CommunicationEvent" multi="false"
+                in-map="[communicationEventId:communicationEventId, body:body]"/>
         <default-response url="."/></transition>
-    <transition name="updateStatus"><service-call name="update#mantle.party.communication.CommunicationEvent"/>
+    <transition name="updateStatus"><service-call name="update#mantle.party.communication.CommunicationEvent" multi="false"
+                in-map="[communicationEventId:communicationEventId, statusId:statusId]"/>
         <default-response url="."/></transition>
 
-    <transition name="createCommunicationEventPurpose"><service-call name="create#mantle.party.communication.CommunicationEventPurpose"/>
+    <transition name="createCommunicationEventPurpose"><service-call name="create#mantle.party.communication.CommunicationEventPurpose" multi="false"/>
         <default-response url="."/></transition>
-    <transition name="updateCommunicationEventPurpose"><service-call name="update#mantle.party.communication.CommunicationEventPurpose"/>
+    <transition name="updateCommunicationEventPurpose"><service-call name="update#mantle.party.communication.CommunicationEventPurpose" multi="false"/>
         <default-response url="."/></transition>
-    <transition name="deleteCommunicationEventPurpose"><service-call name="delete#mantle.party.communication.CommunicationEventPurpose"/>
+    <transition name="deleteCommunicationEventPurpose"><service-call name="delete#mantle.party.communication.CommunicationEventPurpose" multi="false"/>
         <default-response url="."/></transition>
 
     <transition name="messageThread"><default-response url="../MessageThread"/></transition>
-    <transition name="replyMessage"><service-call name="mantle.party.CommunicationServices.reply#CommunicationEvent"/>
+    <transition name="replyMessage"><service-call name="mantle.party.CommunicationServices.reply#CommunicationEvent" multi="false"
+            in-map="[parentCommEventId:communicationEventId,
+                subject:subject, body:body, fromPartyId:ec.user.userAccount?.partyId]"/>
         <default-response url="../MessageThread"/></transition>
 
     <actions>

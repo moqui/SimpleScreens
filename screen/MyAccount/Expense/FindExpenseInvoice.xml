@@ -19,11 +19,15 @@ along with this software (see the LICENSE.md file). If not, see
     <transition name="findInvoice"><default-response url="."/></transition>
     <transition name="editInvoice"><default-response url="../EditExpenseInvoice"/></transition>
     <transition name="createInvoice">
-        <service-call name="mantle.account.InvoiceServices.create#ProjectExpenseInvoice" in-map="context"/>
+        <service-call name="mantle.account.InvoiceServices.create#ProjectExpenseInvoice" multi="false"
+                in-map="[fromPartyId:partyId, workEffortId:workEffortId, invoiceDate:invoiceDate, description:description]"/>
         <default-response url="../EditExpenseInvoice"/>
     </transition>
     <transition name="createProjectInvoiceItems">
-        <service-call name="mantle.account.InvoiceServices.create#ProjectInvoiceItems" in-map="context"/>
+        <condition><expression>!invoiceId || ec.entity.find('mantle.account.invoice.Invoice')
+                .condition([invoiceId:invoiceId, fromPartyId:partyId, statusId:'InvoiceIncoming']).count() &gt; 0</expression></condition>
+        <service-call name="mantle.account.InvoiceServices.create#ProjectInvoiceItems" multi="false"
+                in-map="[invoiceId:invoiceId, workEffortId:workEffortId, thruDate:thruDate, workerPartyId:partyId, ratePurposeEnumId:'RaprVendor']"/>
         <default-response url="."/>
     </transition>
 

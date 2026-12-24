@@ -19,11 +19,14 @@ along with this software (see the LICENSE.md file). If not, see
 
     <transition name="viewed">
         <service-call name="update#moqui.security.user.NotificationMessageUser"
-                in-map="context + [userId:ec.user.userId, viewedDate:ec.user.nowTimestamp]"/>
+                in-map="ec.web.requestParameters.findAll({ it.key ==~ /(notificationMessageId(_\d+)?|_(useRowSubmit|rowSubmit)(_\d+)?)/ }) +
+                    [userId:ec.user.userId, viewedDate:ec.user.nowTimestamp]"/>
         <default-response url="."/>
     </transition>
     <transition name="topicSubscriptions">
-        <service-call name="store#moqui.security.user.NotificationTopicUser" in-map="context + [userId:ec.user.userId]"/>
+        <service-call name="store#moqui.security.user.NotificationTopicUser"
+                in-map="ec.web.requestParameters.findAll({ it.key ==~ /((topic|(receive|all|email)Notifications)(_\d+)?|_(useRowSubmit|rowSubmit)(_\d+)?)/ }) +
+                    [userId:ec.user.userId]"/>
         <default-response url="."/>
     </transition>
     <actions>

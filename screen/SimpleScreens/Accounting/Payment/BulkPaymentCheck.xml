@@ -29,10 +29,12 @@ along with this software (see the LICENSE.md file). If not, see
     <transition name="handleSubmit">
         <actions>
             <if condition="setDelivered"><then>
-                <service-call name="update#mantle.account.payment.Payment" in-map="context + [statusId:'PmntDelivered']" multi="true"/>
+                <service-call name="update#mantle.account.payment.Payment" multi="true"
+                        in-map="ec.web.requestParameters.findAll({ it.key ==~ /(paymentId(_\d+)?|_(useRowSubmit|rowSubmit)(_\d+)?)/ }) + [statusId:'PmntDelivered']"/>
             </then>
             <else-if condition="setAuthorized">
-                <service-call name="update#mantle.account.payment.Payment" in-map="context + [statusId:'PmntAuthorized']" multi="true"/>
+                <service-call name="update#mantle.account.payment.Payment" multi="true"
+                        in-map="ec.web.requestParameters.findAll({ it.key ==~ /(paymentId(_\d+)?|_(useRowSubmit|rowSubmit)(_\d+)?)/ }) + [statusId:'PmntAuthorized']"/>
             </else-if><else-if condition="setRefNums">
                 <service-call name="mantle.account.PaymentServices.assign#BankAccountCheckNumber" in-map="context" multi="true"/>
             </else-if><else>

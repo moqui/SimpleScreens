@@ -23,13 +23,20 @@ along with this software (see the LICENSE.md file). If not, see
     <parameter name="emailContactMechPurposeId"/>
 
     <transition name="storeContactInfo">
-        <service-call name="mantle.party.ContactServices.store#PartyContactInfo"/>
+        <actions>
+            <service-call name="mantle.party.ContactServices.check#PartyContactMechs" in-map="[partyId:partyId,
+                    contactMechIds:[postalContactMechId, telecomContactMechId, emailContactMechId, webContactMechId, otherContactMechId]]"/>
+            <service-call name="mantle.party.ContactServices.store#PartyContactInfo"
+                    in-map="context + [orderId:null, orderPartSeqId:null, shipmentId:null, shipmentRouteSegmentSeqId:null]"/>
+        </actions>
         <default-response url=".."/>
     </transition>
     <transition-include name="getGeoCountryStates" location="component://SimpleScreens/template/party/PartyForms.xml"/>
 
     <actions>
         <if condition="postalContactMechId || telecomContactMechId || emailContactMechId"><then>
+            <service-call name="mantle.party.ContactServices.check#PartyContactMechs" in-map="[partyId:partyId,
+                    contactMechIds:[postalContactMechId, telecomContactMechId, emailContactMechId, webContactMechId, otherContactMechId]]"/>
             <service-call name="mantle.party.ContactServices.get#PartyContactInfo" out-map="contactInfo" in-map="context"/>
             <set field="contactInfoFlat" from="contactInfo + flattenNestedMap(contactInfo)"/>
         </then><else>

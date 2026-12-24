@@ -22,10 +22,13 @@ along with this software (see the LICENSE.md file). If not, see
     <transition name="editMessage"><default-response url="../../EditMessage"/></transition>
     <transition name="messageThread"><default-response url=".."/></transition>
 
-    <transition name="updateStatus"><service-call name="update#mantle.party.communication.CommunicationEvent"/>
+    <transition name="updateStatus"><service-call name="update#mantle.party.communication.CommunicationEvent" multi="false"
+            in-map="[communicationEventId:communicationEventId, statusId:statusId]"/>
         <default-response url=".."/></transition>
     <transition name="replyMessage">
-        <service-call name="mantle.party.CommunicationServices.reply#CommunicationEvent" in-map="context"/>
+        <service-call name="mantle.party.CommunicationServices.reply#CommunicationEvent" multi="false"
+                in-map="[parentCommEventId:communicationEventId,
+                subject:subject, body:body, fromPartyId:ec.user.userAccount?.partyId]"/>
         <default-response url=".."/>
     </transition>
 
