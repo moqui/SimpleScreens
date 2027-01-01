@@ -53,6 +53,13 @@ along with this software (see the LICENSE.md file). If not, see
         <entity-find-one entity-name="mantle.order.OrderHeader" value-field="orderHeader"/>
         <!-- NOTE: orderPart will be null if no orderPartSeqId parm -->
         <if condition="orderPartSeqId"><entity-find-one entity-name="mantle.order.OrderPart" value-field="orderPart"/></if>
+        <!-- costs are only for purchase and internal orders, not to show or export for a sales order -->
+        <entity-find entity-name="mantle.order.OrderPart" list="costPartList"><econdition field-name="orderId"/>
+            <select-field field-name="customerPartyId"/></entity-find>
+        <entity-find-count entity-name="mantle.party.PartyRole" count-field="internalCustomerCount" cache="true">
+            <econdition field-name="partyId" operator="in" from="costPartList*.customerPartyId.findAll() ?: ['_NA_']"/>
+            <econdition field-name="roleTypeId" value="OrgInternal"/></entity-find-count>
+        <set field="hasInternalCustomer" from="internalCustomerCount &gt; 0"/>
 
         <if condition="orderPart != null">
             <entity-find-count entity-name="mantle.party.PartyRole" count-field="isCustomerInternalOrg">
@@ -291,7 +298,8 @@ along with this software (see the LICENSE.md file). If not, see
                 <default-field title="Price"><display currency-unit-field="orderHeader.currencyUomId"/></default-field>
             </field>
             <field name="standardCost">
-                <default-field><display currency-unit-field="orderHeader.currencyUomId"/></default-field>
+                <conditional-field condition="hasInternalCustomer"><display currency-unit-field="orderHeader.currencyUomId"/></conditional-field>
+                <default-field><display text=""/></default-field>
             </field>
 
             <field name="quantity">
